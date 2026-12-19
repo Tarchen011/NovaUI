@@ -23,11 +23,16 @@ local NovaUI = loadstring(readfile("NovaUI.luau"))()
 ```
 หรือจาก URL:
 ```lua
-local NovaUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/<user>/<repo>/main/NovaUI.luau"))()
+local NovaUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"))()
 ```
 **ModuleScript:** วางเนื้อหา `NovaUI.luau` ใน ModuleScript แล้ว `local NovaUI = require(path.to.NovaUI)`
 
-**รันเดโม:** วาง `NovaUI.luau` ไว้ใน workspace ของ executor แล้ว execute `NovaUI_Demo.luau` (หรือแก้ `LIB_PATH` ด้านบนของไฟล์เดโมเป็น path ใน workspace / raw GitHub URL เช่น `https://raw.githubusercontent.com/<user>/<repo>/main/NovaUI.luau` ก็ได้)
+**รันเดโม:** วาง `NovaUI.luau` ไว้ใน workspace ของ executor แล้ว execute `NovaUI_Demo.luau` (หรือแก้ `LIB_PATH` ด้านบนของไฟล์เดโมเป็น path ใน workspace / raw GitHub URL เช่น `https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau` ก็ได้ — ถ้าไม่ตั้งอะไร เดโมจะลองหา `NovaUI.luau` ใน workspace ก่อน แล้วค่อยดึงจาก raw GitHub URL นี้ให้อัตโนมัติ)
+
+หรือรันเดโมจาก URL ตรง ๆ:
+```lua
+loadstring(game:HttpGet("https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI_Demo.luau"))()
+```
 
 > executor ส่วนใหญ่ (เช่น Real) ไม่อนุญาตให้ `readfile` อ่าน path นอก workspace — ให้ copy `NovaUI.luau` เข้า workspace ก่อน หรือใช้ URL กับ `game:HttpGet` ผ่าน `LIB_PATH`
 

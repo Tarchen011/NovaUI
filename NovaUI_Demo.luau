@@ -8,13 +8,14 @@
     confirm modal, typed toasts, themes, config saving and custom icons.
 --]]
 
--- Path to the library: a file in your executor workspace ("NovaUI.luau"),
--- or a raw GitHub URL, e.g. "https://raw.githubusercontent.com/<user>/<repo>/main/NovaUI.luau"
+-- Path to the library: a file in your executor workspace ("NovaUI.luau") or a raw GitHub URL.
+-- If nothing is found locally, the demo falls back to the raw GitHub URL below.
 local LIB_PATH = "NovaUI.luau"
+local RAW_URL = "https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"
 
 local function loadNovaUI()
     local src
-    local candidates = { LIB_PATH, "NovaUI.luau", "novaui/NovaUI.luau" }
+    local candidates = { LIB_PATH, "NovaUI.luau", "novaui/NovaUI.luau", RAW_URL }
     for _, path in ipairs(candidates) do
         if string.match(path, "^https?://") then
             local ok, body = pcall(function()

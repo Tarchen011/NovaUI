@@ -6,7 +6,7 @@
     Loading:
         -- executor (file in your workspace)
         local NovaUI = loadstring(readfile("NovaUI.luau"))()
-        -- or from a URL:  local NovaUI = loadstring(game:HttpGet("https://.../NovaUI.luau"))()
+        -- or from a URL:  local NovaUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"))()
         -- ModuleScript:   local NovaUI = require(path.to.NovaUI)
 
     Usage:
