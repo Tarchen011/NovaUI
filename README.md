@@ -1,6 +1,6 @@
 # NovaUI
 
-UI library สำหรับ Roblox (เขียนด้วย `Instance.new` ล้วน ไม่มี dependency ภายนอก) — ฟอนต์ Espial, หลายธีมสี, ไอคอน, tooltip, modal, toast, บันทึก config อัตโนมัติ
+UI library สำหรับ Roblox (เขียนด้วย `Instance.new` ล้วน ไม่มี dependency ภายนอก) — หลายธีมสี, ไอคอน, tooltip, modal, toast, บันทึก config อัตโนมัติ, รองรับฟอนต์ Espial แบบใส่เอง
 
 ## ไฟล์ในโปรเจกต์
 
@@ -9,8 +9,9 @@ UI library สำหรับ Roblox (เขียนด้วย `Instance.new`
 | `NovaUI.luau` | ตัว library ล้วน ๆ (จบด้วย `return NovaUI`) |
 | `NovaUI_Demo.luau` | ตัวอย่างการใช้งานเต็มรูปแบบ (โหลด `NovaUI.luau` แล้วสร้างหน้าต่างเดโม) |
 | `README.md` | เอกสารนี้ |
+| `LICENSE` | MIT License |
 
-> ต้องมี executor ที่มี `writefile`, `readfile`, `isfile`, `getcustomasset`, `makefolder` (ใช้โหลดฟอนต์/ไอคอน/คอนฟิก) ถ้าไม่มีจะ fallback เป็นฟอนต์ BuilderSans และข้ามไอคอน PNG
+> ต้องมี executor ที่มี `writefile`, `readfile`, `isfile`, `getcustomasset`, `makefolder` (ใช้โหลดไอคอน/ฟอนต์เสริม/คอนฟิก) ถ้าไม่มีจะข้ามไอคอน PNG และใช้ฟอนต์ BuilderSans
 
 ---
 
@@ -152,6 +153,10 @@ section:AddSlider({ Name = "FOV", Flag = "camera.fov", Min = 70, Max = 120, Defa
 
 - หน้าต่างเป็น `CanvasGroup` + `UIScale` มีอนิเมชันเปิด/ปิด/ย่อ, mini pill ลากย้ายได้, auto-fit ตามขนาดจอ, ลากด้วย mouse หรือ touch
 - `Config` ใช้ `writefile/readfile` ของ executor — ไฟล์จะอยู่ใน workspace ของ executor (`novaui/...`)
-- ฟอนต์ **Espial Regular 15** ฝัง base64 ไว้ในไลบรารี (ฟอนต์นี้ฟรีสำหรับใช้ส่วนตัว — ถ้าใช้เชิงพาณิชย์ควรซื้อ license จากผู้สร้าง)
+- ฟอนต์เริ่มต้นคือ **BuilderSans** ของ Roblox — ถ้าต้องการ **Espial Regular 15** (ฟอนต์ฟรีสำหรับใช้ส่วนตัวจาก VPcreativeshop ไม่ได้แจกใน repo นี้) ให้วางไฟล์ `Espial-Regular15.ttf` ไว้ที่ `novaui/Espial-Regular15.ttf` ใน workspace ของ executor แล้วไลบรารีจะโหลดให้อัตโนมัติ
 - ไอคอนแท็บ **Lucide** (`house`, `sliders-horizontal`, `info`) — ISC License, https://lucide.dev/icons/
 - รายละเอียดเพิ่มเติมดูตัวอย่างจริงได้ที่ `NovaUI_Demo.luau`
+
+## License
+
+โค้ดของโปรเจกต์นี้อยู่ภายใต้ **MIT License** — ดูไฟล์ [`LICENSE`](LICENSE)
