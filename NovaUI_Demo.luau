@@ -1,40 +1,36 @@
 --[[
     NovaUI Demo — an example panel built with the NovaUI library.
     ------------------------------------------------------------------------------
-    Put NovaUI.luau in your executor workspace (or keep the LIB_PATH below pointing
-    at it) and execute this script.  Everything below shows the common features:
-    tabs with Lucide icons, sections, sliders, toggles, dropdowns (search / multi),
-    segmented control, password input, keybind recorder, progress bar, tooltips,
-    confirm modal, typed toasts, themes, config saving and custom icons.
+    Runs straight from a URL — the demo downloads NovaUI.luau from GitHub first:
+        loadstring(game:HttpGet("https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI_Demo.luau"))()
+    Everything below shows the common features: tabs with Lucide icons, sections,
+    sliders, toggles, dropdowns (search / multi), segmented control, password input,
+    keybind recorder, progress bar, tooltips, confirm modal, typed toasts, themes,
+    config saving and custom icons.
 --]]
 
--- Path to the library: a file in your executor workspace ("NovaUI.luau") or a raw GitHub URL.
--- If nothing is found locally, the demo falls back to the raw GitHub URL below.
-local LIB_PATH = "NovaUI.luau"
-local RAW_URL = "https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"
+local LIB_URL = "https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"
+-- Optional: set to "NovaUI.luau" to read a local copy from your executor workspace instead
+local LOCAL_LIB_PATH = nil
 
 local function loadNovaUI()
     local src
-    local candidates = { LIB_PATH, "NovaUI.luau", "novaui/NovaUI.luau", RAW_URL }
-    for _, path in ipairs(candidates) do
-        if string.match(path, "^https?://") then
-            local ok, body = pcall(function()
-                return game:HttpGet(path)
-            end)
-            if ok and type(body) == "string" and #body > 1000 then
-                src = body
-                break
-            end
-        else
-            local ok, content = pcall(readfile, path)
-            if ok and type(content) == "string" and #content > 1000 then
-                src = content
-                break
-            end
+    if LOCAL_LIB_PATH then
+        local ok, content = pcall(readfile, LOCAL_LIB_PATH)
+        if ok and type(content) == "string" and #content > 1000 then
+            src = content
         end
     end
     if not src then
-        error("[NovaUI Demo] NovaUI.luau not found — put NovaUI.luau in your executor workspace or set LIB_PATH to a raw GitHub URL")
+        local ok, body = pcall(function()
+            return game:HttpGet(LIB_URL)
+        end)
+        if ok and type(body) == "string" and #body > 1000 then
+            src = body
+        end
+    end
+    if not src then
+        error("[NovaUI Demo] Could not load NovaUI.luau from " .. LIB_URL)
     end
     local fn, err = loadstring(src, "NovaUI.luau")
     if not fn then

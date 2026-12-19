@@ -3,11 +3,9 @@
     ------------------------------------------------------------------------------
     This file is the standalone library module — it ends with `return NovaUI`.
 
-    Loading:
-        -- executor (file in your workspace)
-        local NovaUI = loadstring(readfile("NovaUI.luau"))()
-        -- or from a URL:  local NovaUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"))()
-        -- ModuleScript:   local NovaUI = require(path.to.NovaUI)
+    Loading (executor — from URL):
+        local NovaUI = loadstring(game:HttpGet("https://raw.githubusercontent.com/Tarchen011/NovaUI/main/NovaUI.luau"))()
+        -- ModuleScript: local NovaUI = require(path.to.NovaUI)
 
     Usage:
         local Window = NovaUI:CreateWindow({ Title = "My Panel", Subtitle = "v1.0", ToggleKey = Enum.KeyCode.RightShift })
