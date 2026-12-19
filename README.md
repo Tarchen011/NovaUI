@@ -106,6 +106,7 @@ Window:Notify({ Type = "success", Title = "พร้อมใช้งาน", T
 | `Window:SetAccent(color)` | เปลี่ยนสี accent |
 | `Window:SetTheme(name)` / `GetTheme()` | เปลี่ยนธีมทั้ง UI ทันที |
 | `Window:SetOpacity(v, animated)` / `GetOpacity()` | ความโปร่งใส 0–0.85 |
+| `Window:SetSize(w, h)` / `GetSize()` | ปรับขนาดหน้าต่างจากโค้ด (ค่าเริ่มต้น 720×480; ขั้นต่ำ 540×360) |
 | `Window:SaveConfig()` / `LoadConfig(applyCallbacks)` / `ResetConfig()` | จัดการ config |
 | `Window:Toggle()`, `Open()`, `Close()`, `SetMinimized(bool)`, `Destroy()` | ควบคุมหน้าต่าง |
 
@@ -152,6 +153,7 @@ section:AddSlider({ Name = "FOV", Flag = "camera.fov", Min = 70, Max = 120, Defa
 ## หมายเหตุ
 
 - หน้าต่างเป็น `CanvasGroup` + `UIScale` มีอนิเมชันเปิด/ปิด/ย่อ, mini pill ลากย้ายได้, auto-fit ตามขนาดจอ, ลากด้วย mouse หรือ touch
+- **ปรับขนาดหน้าต่างได้:** ลากขอบทั้ง 4 ด้านหรือมุมทั้ง 4 (รองรับ mouse/touch) หรือใช้ `Window:SetSize(w, h)` — กำหนดขอบเขตได้ผ่าน options `MinWidth`, `MinHeight`, `MaxWidth`, `MaxHeight` และขนาด/ตำแหน่งถูกบันทึกลง `Config` อัตโนมัติ
 - `Config` ใช้ `writefile/readfile` ของ executor — ไฟล์จะอยู่ใน workspace ของ executor (`novaui/...`)
 - ฟอนต์เริ่มต้นคือ **BuilderSans** ของ Roblox — ถ้าต้องการ **Espial Regular 15** (ฟอนต์ฟรีสำหรับใช้ส่วนตัวจาก VPcreativeshop ไม่ได้แจกใน repo นี้) ให้วางไฟล์ `Espial-Regular15.ttf` ไว้ที่ `novaui/Espial-Regular15.ttf` ใน workspace ของ executor แล้วไลบรารีจะโหลดให้อัตโนมัติ
 - ไอคอนแท็บ **Lucide** (`house`, `sliders-horizontal`, `info`) — ISC License, https://lucide.dev/icons/

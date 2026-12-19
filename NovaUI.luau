@@ -21,11 +21,13 @@
               Icons: every element accepts Icon = "★" (glyph / emoji) or Image = "rbxassetid://..."
               (AddTab(name, icon), AddSection(title, icon) also accept a string or { Icon=..., Image=... })
     Window:   AddTab, Notify (info / success / warning / error), Confirm, AddTooltip, SetAccent,
-              SetTheme, GetTheme, SetOpacity, SaveConfig, LoadConfig, ResetConfig, Toggle, Open,
-              Close, SetMinimized, Destroy
-    Options:  Title, Subtitle, Icon/Image (logo), ToggleKey, Width, Height, Opacity (extra
-              see-through 0..0.85, default 0.10), MaxToasts (default 4), Config (true / path /
+              SetTheme, GetTheme, SetOpacity, SetSize, GetSize, SaveConfig, LoadConfig,
+              ResetConfig, Toggle, Open, Close, SetMinimized, Destroy
+    Options:  Title, Subtitle, Icon/Image (logo), ToggleKey, Width, Height, MinWidth (540),
+              MinHeight (360), MaxWidth (1600), MaxHeight (1100), Opacity (extra see-through
+              0..0.85, default 0.10), MaxToasts (default 4), Config (true / path /
               { File = path }), Theme (name from NovaUI.Themes / NovaUI.ThemeOrder)
+    Resize:   drag any edge or corner (mouse / touch) — size + position are saved in Config
     Themes:   midnight, daylight, contrast-yellow, contrast-cyan, contrast-red, contrast-green,
               contrast-white  (built-in palettes: normal, light, and high-contrast pairs)
     Icons:    NovaUI.LoadIcon(name) / NovaUI.Icons = { house, interface, info } (Lucide, ISC)
@@ -48,7 +50,7 @@ if type(genv.__NovaUI_Destroy) == "function" then
 end
 
 local NovaUI = {}
-NovaUI.Version = "1.4.0"
+NovaUI.Version = "1.5.0"
 NovaUI._capturing = false
 
 local function rgb(r, g, b)
@@ -495,8 +497,14 @@ function NovaUI:CreateWindow(opts)
     local self = setmetatable({}, Window)
     self.Title = opts.Title or "NovaUI"
     self.Subtitle = opts.Subtitle or ("v" .. NovaUI.Version)
-    self.Width = opts.Width or 720
-    self.Height = opts.Height or 480
+    self.MinWidth = opts.MinWidth or 540
+    self.MinHeight = opts.MinHeight or 360
+    self.MaxWidth = opts.MaxWidth or 1600
+    self.MaxHeight = opts.MaxHeight or 1100
+    self.Width = math.clamp(opts.Width or 720, self.MinWidth, self.MaxWidth)
+    self.Height = math.clamp(opts.Height or 480, self.MinHeight, self.MaxHeight)
+    self.DefaultWidth = self.Width
+    self.DefaultHeight = self.Height
     self.TitleHeight = 54
     self.ToggleKey = opts.ToggleKey or Enum.KeyCode.RightShift
     self.Tabs = {}
@@ -1213,6 +1221,121 @@ function NovaUI:CreateWindow(opts)
         end
     end)
 
+    -- Resize handles: 4 edges + 4 corners (drag with mouse or touch) ----------
+    local RESIZE_MARGIN = 4
+    local resizeHandles = {
+        { rx = 1, ry = 0, anchor = Vector2.new(1, 0.5), pos = UDim2.new(1, 0, 0.5, 0), size = UDim2.new(0, 6, 1, -24) },
+        { rx = -1, ry = 0, anchor = Vector2.new(0, 0.5), pos = UDim2.new(0, 0, 0.5, 0), size = UDim2.new(0, 6, 1, -24) },
+        { rx = 0, ry = 1, anchor = Vector2.new(0.5, 1), pos = UDim2.new(0.5, 0, 1, 0), size = UDim2.new(1, -24, 0, 6) },
+        { rx = 0, ry = -1, anchor = Vector2.new(0.5, 0), pos = UDim2.new(0.5, 0, 0, 0), size = UDim2.new(1, -24, 0, 6) },
+        { rx = 1, ry = 1, anchor = Vector2.new(1, 1), pos = UDim2.new(1, 0, 1, 0), size = UDim2.fromOffset(16, 16) },
+        { rx = -1, ry = 1, anchor = Vector2.new(0, 1), pos = UDim2.new(0, 0, 1, 0), size = UDim2.fromOffset(12, 12) },
+        { rx = 1, ry = -1, anchor = Vector2.new(1, 0), pos = UDim2.new(1, 0, 0, 0), size = UDim2.fromOffset(12, 12) },
+        { rx = -1, ry = -1, anchor = Vector2.new(0, 0), pos = UDim2.new(0, 0, 0, 0), size = UDim2.fromOffset(12, 12) },
+    }
+    for _, hdef in ipairs(resizeHandles) do
+        local handle = new("Frame", {
+            Parent = main,
+            AnchorPoint = hdef.anchor,
+            Position = hdef.pos,
+            Size = hdef.size,
+            BackgroundTransparency = 1,
+            BorderSizePixel = 0,
+            Active = true,
+            ZIndex = 88,
+        })
+        local rx, ry = hdef.rx, hdef.ry
+        if rx == 1 and ry == 1 then
+            for i = 1, 3 do
+                local dot = new("Frame", {
+                    Parent = handle,
+                    AnchorPoint = Vector2.new(1, 1),
+                    Position = UDim2.new(1, -(4 + (i - 1) * 4), 1, -(4 + (i - 1) * 4)),
+                    Size = UDim2.fromOffset(3, 3),
+                    BackgroundColor3 = Theme.Muted,
+                    BackgroundTransparency = 0.2,
+                    BorderSizePixel = 0,
+                    ZIndex = 89,
+                })
+                round(dot, 999)
+            end
+            self:AddTooltip(handle, "Drag edges or corners to resize")
+        end
+        handle.InputBegan:Connect(function(input)
+            if input.UserInputType ~= Enum.UserInputType.MouseButton1 and input.UserInputType ~= Enum.UserInputType.Touch then
+                return
+            end
+            self:HideTooltip()
+            local startMouse = input.Position
+            local startW, startH = self.Width, self.Height
+            local startRest = self.MainRestPos
+            local startAbs = Vector2.new(main.AbsolutePosition.X, main.AbsolutePosition.Y)
+            local guiSize = (self.Gui and self.Gui.AbsoluteSize) or Vector2.new(1280, 720)
+            local fit = self.FitScale or 1
+            local startWVisual, startHVisual = startW * fit, startH * fit
+            local minW, minH = self.MinWidth or 540, self.MinHeight or 360
+            local maxW, maxH = self.MaxWidth or 1600, self.MaxHeight or 1100
+            if rx == 1 then
+                maxW = math.min(maxW, math.max(minW, (guiSize.X - startAbs.X - RESIZE_MARGIN) / fit))
+            elseif rx == -1 then
+                maxW = math.min(maxW, math.max(minW, (startAbs.X + startWVisual - RESIZE_MARGIN) / fit))
+            else
+                maxW = startW
+            end
+            if ry == 1 then
+                maxH = math.min(maxH, math.max(minH, (guiSize.Y - startAbs.Y - RESIZE_MARGIN) / fit))
+            elseif ry == -1 then
+                maxH = math.min(maxH, math.max(minH, (startAbs.Y + startHVisual - RESIZE_MARGIN) / fit))
+            else
+                maxH = startH
+            end
+            local moveConn, endConn
+            local function cleanup()
+                if moveConn then
+                    moveConn:Disconnect()
+                end
+                if endConn then
+                    endConn:Disconnect()
+                end
+                moveConn, endConn = nil, nil
+            end
+            moveConn = UserInputService.InputChanged:Connect(function(inp)
+                if inp.UserInputType ~= Enum.UserInputType.MouseMovement and inp.UserInputType ~= Enum.UserInputType.Touch then
+                    return
+                end
+                local d = inp.Position - startMouse
+                local dx, dy = d.X / fit, d.Y / fit
+                local newW = startW
+                local newH = startH
+                if rx ~= 0 then
+                    newW = math.floor(math.clamp(startW + rx * dx, minW, maxW) + 0.5)
+                end
+                if ry ~= 0 then
+                    newH = math.floor(math.clamp(startH + ry * dy, minH, maxH) + 0.5)
+                end
+                if newW == self.Width and newH == self.Height then
+                    return
+                end
+                self.Width, self.Height = newW, newH
+                main.Size = UDim2.fromOffset(newW, newH)
+                shadow.Size = UDim2.fromOffset(newW + 12, newH + 12)
+                local shiftX = rx * (newW - startW) * fit * 0.5
+                local shiftY = ry * (newH - startH) * fit * 0.5
+                self.MainRestPos = UDim2.new(startRest.X.Scale, startRest.X.Offset + shiftX, startRest.Y.Scale, startRest.Y.Offset + shiftY)
+                main.Position = self.MainRestPos
+                shadow.Position = self.MainRestPos
+            end)
+            endConn = UserInputService.InputEnded:Connect(function(inp)
+                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                    cleanup()
+                    if self.Width ~= startW or self.Height ~= startH then
+                        self:QueueSave()
+                    end
+                end
+            end)
+        end)
+    end
+
     -- Slightly see-through by default (override with opts.Opacity or Window:SetOpacity)
     local defaultOpacity = opts.Opacity
     if defaultOpacity == nil then
@@ -1327,6 +1450,31 @@ end
 
 function Window:GetOpacity()
     return self.Opacity
+end
+
+-- Window size (drag edges/corners or call these) ------------------------------
+function Window:SetSize(width, height, silent)
+    local minW, minH = self.MinWidth or 540, self.MinHeight or 360
+    local maxW, maxH = self.MaxWidth or 1600, self.MaxHeight or 1100
+    width = math.floor(math.clamp(tonumber(width) or self.Width or 720, minW, maxW) + 0.5)
+    height = math.floor(math.clamp(tonumber(height) or self.Height or 480, minH, maxH) + 0.5)
+    self.Width = width
+    self.Height = height
+    if self.Main then
+        self.Main.Size = UDim2.fromOffset(width, height)
+    end
+    if self.Shadow then
+        self.Shadow.Size = UDim2.fromOffset(width + 12, height + 12)
+    end
+    self:UpdateFitScale()
+    if not silent and self.ConfigEnabled then
+        self:QueueSave()
+    end
+    return width, height
+end
+
+function Window:GetSize()
+    return self.Width, self.Height
 end
 
 -- Tooltips ------------------------------------------------------------------
@@ -1496,6 +1644,8 @@ function Window:SaveConfig()
         Theme = self.ThemeName or NovaUI.DefaultTheme,
         Accent = { r = Theme.Accent.R, g = Theme.Accent.G, b = Theme.Accent.B },
         Opacity = self.Opacity or 0,
+        Width = self.Width or 720,
+        Height = self.Height or 480,
         Pos = packUDim2(self.MainRestPos or UDim2.fromScale(0.5, 0.5)),
         MiniPos = packUDim2(self.MiniPos or UDim2.new(0.5, 0, 0, 14)),
         MiniCustom = self.MiniCustom == true,
@@ -1582,6 +1732,9 @@ function Window:LoadConfig(applyCallbacks)
     if type(data.Opacity) == "number" then
         self:SetOpacity(data.Opacity, false)
     end
+    if type(data.Width) == "number" or type(data.Height) == "number" then
+        self:SetSize(tonumber(data.Width) or self.Width, tonumber(data.Height) or self.Height, true)
+    end
     if type(data.Pos) == "table" then
         self.MainRestPos = unpackUDim2(data.Pos, UDim2.fromScale(0.5, 0.5))
         self:ClampMainPos()
@@ -1637,6 +1790,7 @@ function Window:ResetConfig()
     self:SetTheme(NovaUI.DefaultTheme or "midnight", true)
     self:SetAccent(NovaUI.DefaultAccent or Theme.Accent)
     self:SetOpacity(0.10, false)
+    self:SetSize(self.DefaultWidth or 720, self.DefaultHeight or 480, true)
     self.MainRestPos = UDim2.fromScale(0.5, 0.5)
     self.MiniPos = UDim2.new(0.5, 0, 0, 14)
     self.MiniCustom = false
@@ -2927,18 +3081,34 @@ function Section:AddSlider(opts)
     local DEFAULT = snap(tonumber(opts.Default) or minV)
     local value = DEFAULT
 
-    local card = makeCard(tab, 62, false)
+    local card = makeCard(tab, 74, false)
     hoverCard(card)
     attachTip(window, card, opts)
+    local control = { Instance = card }
+
+    -- thin accent bar on the left edge of the card
+    local accentBar = new("Frame", {
+        Parent = card,
+        Position = UDim2.fromOffset(6, 11),
+        Size = UDim2.fromOffset(3, 52),
+        BackgroundColor3 = Theme.Accent,
+        BorderSizePixel = 0,
+        ZIndex = 6,
+    })
+    round(accentBar, 2)
+    window:AddBinding(function(accent)
+        accentBar.BackgroundColor3 = accent
+    end)
+
     local sliderIcon = iconFromOpts(opts)
-    local sliderNameX = 14
+    local sliderNameX = 16
     if sliderIcon then
-        makeIcon(card, sliderIcon, 14, Theme.Muted, UDim2.fromOffset(14, 12), 6)
-        sliderNameX = 36
+        makeIcon(card, sliderIcon, 14, Theme.Muted, UDim2.fromOffset(16, 12), 6)
+        sliderNameX = 38
     end
     new("TextLabel", {
         Parent = card,
-        Position = UDim2.fromOffset(sliderNameX, 11),
+        Position = UDim2.fromOffset(sliderNameX, 10),
         Size = UDim2.new(0.55, -sliderNameX, 0, 16),
         BackgroundTransparency = 1,
         Text = opts.Name or "Slider",
@@ -2950,21 +3120,21 @@ function Section:AddSlider(opts)
         ZIndex = 6,
     })
 
-    -- value pill (top-right) -- click to type an exact number
+    -- value (top-right, plain accent text; click to type an exact number)
     local valuePill = new("TextButton", {
         Parent = card,
         Name = "ValuePill",
         AnchorPoint = Vector2.new(1, 0),
-        Position = UDim2.new(1, -12, 0, 7),
-        Size = UDim2.fromOffset(44, 22),
+        Position = UDim2.new(1, -16, 0, 8),
+        Size = UDim2.fromOffset(44, 20),
         BackgroundColor3 = Theme.Accent,
-        BackgroundTransparency = 0.86,
+        BackgroundTransparency = 1,
         BorderSizePixel = 0,
         Text = "",
         AutoButtonColor = false,
-        ZIndex = 6,
+        ZIndex = 11,
     })
-    round(valuePill, 7)
+    round(valuePill, 6)
     local pillStroke = edge(valuePill, Theme.Accent, 1, 1)
     local valuePop = new("UIScale", { Parent = valuePill, Scale = 1 })
     local valueLabel = new("TextLabel", {
@@ -2973,9 +3143,9 @@ function Section:AddSlider(opts)
         BackgroundTransparency = 1,
         Text = "",
         FontFace = F_BOLD,
-        TextSize = 11,
+        TextSize = 12,
         TextColor3 = Theme.Accent,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        TextXAlignment = Enum.TextXAlignment.Right,
         ZIndex = 7,
     })
     local valueInput = new("TextBox", {
@@ -2985,9 +3155,9 @@ function Section:AddSlider(opts)
         BackgroundTransparency = 1,
         Text = "",
         FontFace = F_BOLD,
-        TextSize = 11,
+        TextSize = 12,
         TextColor3 = Theme.Accent,
-        TextXAlignment = Enum.TextXAlignment.Center,
+        TextXAlignment = Enum.TextXAlignment.Right,
         TextEditable = true,
         ClearTextOnFocus = false,
         Visible = false,
@@ -2997,8 +3167,8 @@ function Section:AddSlider(opts)
     -- rail: invisible lane that the bar, fill, halo and knob live in
     local rail = new("Frame", {
         Parent = card,
-        Position = UDim2.fromOffset(16, 33),
-        Size = UDim2.new(1, -32, 0, 24),
+        Position = UDim2.fromOffset(52, 37),
+        Size = UDim2.new(1, -104, 0, 24),
         BackgroundTransparency = 1,
         ZIndex = 5,
     })
@@ -3056,12 +3226,67 @@ function Section:AddSlider(opts)
 
     local hit = new("Frame", {
         Parent = card,
-        Position = UDim2.fromOffset(4, 28),
-        Size = UDim2.new(1, -8, 0, 34),
+        Position = UDim2.fromOffset(46, 33),
+        Size = UDim2.new(1, -92, 0, 32),
         BackgroundTransparency = 1,
         Active = true,
         ZIndex = 10,
     })
+
+    -- minus / plus step buttons on both sides of the track
+    local function stepButton(glyph, anchorPoint, position)
+        local b = new("TextButton", {
+            Parent = card,
+            AnchorPoint = anchorPoint,
+            Position = position,
+            Size = UDim2.fromOffset(26, 26),
+            BackgroundColor3 = Theme.Inset,
+            BackgroundTransparency = 0,
+            BorderSizePixel = 0,
+            Text = glyph,
+            FontFace = F_BOLD,
+            TextSize = 15,
+            TextColor3 = Theme.Text,
+            AutoButtonColor = false,
+            ZIndex = 12,
+        })
+        round(b, 7)
+        edge(b, Theme.Stroke, 0.92, 1)
+        return b
+    end
+    local minusBtn = stepButton("−", Vector2.new(0, 0), UDim2.fromOffset(16, 36))
+    local plusBtn = stepButton("+", Vector2.new(1, 0), UDim2.new(1, -16, 0, 36))
+    local minusHover, plusHover = false, false
+    local stepInc = (step and step > 0) and step or 1
+    local refreshStepButtons
+    local function nudge(dir)
+        local nv = snap(value + dir * stepInc)
+        if nv ~= value then
+            control:Set(nv)
+        end
+    end
+    minusBtn.Activated:Connect(function()
+        nudge(-1)
+    end)
+    plusBtn.Activated:Connect(function()
+        nudge(1)
+    end)
+    minusBtn.MouseEnter:Connect(function()
+        minusHover = true
+        refreshStepButtons()
+    end)
+    minusBtn.MouseLeave:Connect(function()
+        minusHover = false
+        refreshStepButtons()
+    end)
+    plusBtn.MouseEnter:Connect(function()
+        plusHover = true
+        refreshStepButtons()
+    end)
+    plusBtn.MouseLeave:Connect(function()
+        plusHover = false
+        refreshStepButtons()
+    end)
 
     local hovered = false
     local dragging = false
@@ -3077,29 +3302,39 @@ function Section:AddSlider(opts)
         return (value - minV) / (maxV - minV)
     end
 
-    -- grow / shrink the pill so the text always fits (also while typing)
+    -- grow / shrink the value text box so the text always fits (also while typing)
     local function fitPill(text)
         local ok, size = pcall(function()
             local params = Instance.new("GetTextBoundsParams")
             params.Text = text
             params.Font = F_BOLD
-            params.Size = 11
+            params.Size = 12
             params.Width = 1000
             return TextService:GetTextBoundsAsync(params)
         end)
         if not ok then
             ok, size = pcall(function()
-                return TextService:GetTextSize(text, 11, F_ENUM_BOLD, Vector2.new(1000, 100))
+                return TextService:GetTextSize(text, 12, F_ENUM_BOLD, Vector2.new(1000, 100))
             end)
         end
-        local w = ok and math.ceil(size.X) + 20 or 48
-        valuePill.Size = UDim2.fromOffset(math.max(w, 38), 22)
+        local w = ok and math.ceil(size.X) + 16 or 44
+        valuePill.Size = UDim2.fromOffset(math.max(w, 32), 20)
+    end
+
+    function refreshStepButtons()
+        local canMinus = value > minV + 1e-6
+        local canPlus = value < maxV - 1e-6
+        minusBtn.TextColor3 = canMinus and (minusHover and Theme.Accent or Theme.Text) or Theme.Dim
+        plusBtn.TextColor3 = canPlus and (plusHover and Theme.Accent or Theme.Text) or Theme.Dim
+        minusBtn.BackgroundColor3 = (canMinus and minusHover) and Theme.CardHover or Theme.Inset
+        plusBtn.BackgroundColor3 = (canPlus and plusHover) and Theme.CardHover or Theme.Inset
     end
 
     local function setLabel()
         local text = format(value)
         valueLabel.Text = text
         fitPill(text)
+        refreshStepButtons()
     end
 
     local function render()
@@ -3201,19 +3436,18 @@ function Section:AddSlider(opts)
         refreshInteraction(true)
     end)
 
-    local control = { Instance = card }
-
-    -- click the pill to type an exact value ----------------------------------
+    -- click the value text to type an exact value ----------------------------
     local editing = false
     local editConn = nil
     local PILL_TI = TweenInfo.new(0.16, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
     local function paintPill(active, animated)
+        -- idle: plain accent text like the reference design; hover / editing shows a faint outline
         local props = {
-            BackgroundTransparency = active and 0.78 or 0.86,
+            BackgroundTransparency = active and 0.88 or 1,
         }
         local strokeProps = {
-            Transparency = active and 0.1 or 1,
+            Transparency = active and 0.5 or 1,
         }
         if animated then
             TweenService:Create(valuePill, PILL_TI, props):Play()

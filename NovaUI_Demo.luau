@@ -317,7 +317,7 @@ local aboutTab = Window:AddTab("About", tabIcon("info", "◆"))
 local about = aboutTab:AddSection("NovaUI")
 about:AddParagraph({
     Title = "A small UI library written from scratch",
-    Text = "Every element is created with Instance.new — no external library. Add icons with Icon = \"★\" or Image = \"rbxassetid://...\", switch colour palettes with Window:SetTheme(\"contrast-yellow\") (normal, light, and high-contrast themes built in). Tab icons: house, sliders-horizontal and info from Lucide (lucide.dev, ISC License). Drag the title bar (mouse or touch) to move the panel, hover controls for tooltips, click the number on a slider to type, use the search box to filter tabs, press the toggle key to hide/show, or hit the minus button to minimize. The minimized pill can be dragged too. Settings, colours, theme and positions are saved automatically.",
+    Text = "Every element is created with Instance.new — no external library. Add icons with Icon = \"★\" or Image = \"rbxassetid://...\", switch colour palettes with Window:SetTheme(\"contrast-yellow\") (normal, light, and high-contrast themes built in). Tab icons: house, sliders-horizontal and info from Lucide (lucide.dev, ISC License). Drag the title bar (mouse or touch) to move the panel, drag any edge or corner to resize it, hover controls for tooltips, click the number on a slider to type, use the search box to filter tabs, press the toggle key to hide/show, or hit the minus button to minimize. The minimized pill can be dragged too. Settings, colours, theme, size and positions are saved automatically.",
 })
 about:AddDivider()
 about:AddButton({
